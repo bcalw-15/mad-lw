@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Android Lab Work</title>
+</head>
+<body>
+
+<h2>1. CRUD Operations using SQLite</h2>
+
+<h3>DatabaseHelper.java</h3>
+<pre>
+package com.example.employeedatabase;
+
+import android.content.*;
+import android.database.*;
+import android.database.sqlite.*;
+
+public class DatabaseHelper extends SQLiteOpenHelper {
+
+    public DatabaseHelper(Context c) {
+        super(c, "EmployeeDB", null, 1);
+    }
+
+    public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE Employee(id INTEGER PRIMARY KEY, name TEXT, department TEXT, salary REAL)");
+    }
+
+    public void onUpgrade(SQLiteDatabase db, int oldV, int newV) {
+        db.execSQL("DROP TABLE IF EXISTS Employee");
+        onCreate(db);
+    }
+
+    public boolean insert(int id, String name, String dept, double salary) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+
+        cv.put("id", id);
+        cv.put("name", name);
+        cv.put("department", dept);
+        cv.put("salary", salary);
+
+        return db.insert("Employee", null, cv) != -1;
+    }
+
+    public Cursor display() {
+        SQLiteDatabase db = getReadableDatabase();
+        return db.rawQuery("SELECT * FROM Employee", null);
+    }
+
+    public boolean update(int id, String name, String dept, double salary) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+
+        cv.put("name", name);
+        cv.put("department", dept);
+        cv.put("salary", salary);
+
+        return db.update("Employee", cv, "id=?",
+                new String[]{String.valueOf(id)}) > 0;
+    }
+
+    public boolean delete(int id) {
+        SQLiteDatabase db = getWritableDatabase();
+        return db.delete("Employee", "id=?",
+                new String[]{String.valueOf(id)}) > 0;
+    }
+}
+</pre>
+
+<h3>activity_main.xml</h3>
+<pre>
+&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"&gt;
+
+    &lt;EditText
+        android:id="@+id/id"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Employee ID"
+        android:inputType="number"/&gt;
+
+    &lt;EditText
+        android:id="@+id/name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Employee Name"/&gt;
+
+    &lt;EditText
+        android:id="@+id/dept"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Department"/&gt;
+
+    &lt;EditText
+        android:id="@+id/salary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Salary"
+        android:inputType="numberDecimal"/&gt;
+
+    &lt;Button
+        android:id="@+id/insert"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Insert"/&gt;
+
+    &lt;Button
+        android:id="@+id/display"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Display"/&gt;
+
+    &lt;Button
+        android:id="@+id/update"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Update"/&gt;
+
+    &lt;Button
+        android:id="@+id/delete"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Delete"/&gt;
+
+    &lt;TextView
+        android:id="@+id/result"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="16sp"
+        android:padding="10dp"/&gt;
+
+&lt;/LinearLayout&gt;
+</pre>
+
+<hr>
+
+<h2>2. Camera Application using Intent</h2>
+
+<h3>activity_main.xml</h3>
+<pre>
+&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="20dp"&gt;
+
+    &lt;Button
+        android:id="@+id/btnCamera"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Open Camera"/&gt;
+
+    &lt;ImageView
+        android:id="@+id/imageView"
+        android:layout_width="300dp"
+        android:layout_height="300dp"
+        android:layout_marginTop="20dp"
+        android:scaleType="centerCrop"
+        android:src="@android:drawable/ic_menu_camera"/&gt;
+
+&lt;/LinearLayout&gt;
+</pre>
+
+<h3>MainActivity.java</h3>
+<pre>
+package com.example.cameraapp;
+
+import androidx.appcompat.app.AppCompatActivity;
+import android.os.Bundle;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.provider.MediaStore;
+import android.widget.Button;
+import android.widget.ImageView;
+
+public class MainActivity extends AppCompatActivity {
+
+    Button btnCamera;
+    ImageView imageView;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setContentView(R.layout.activity_main);
+
+        btnCamera = findViewById(R.id.btnCamera);
+        imageView = findViewById(R.id.imageView);
+
+        btnCamera.setOnClickListener(v -> {
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            startActivityForResult(i, 100);
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode,
+            int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == 100 && resultCode == RESULT_OK) {
+            Bitmap photo = (Bitmap) data.getExtras().get("data");
+            imageView.setImageBitmap(photo);
+        }
+    }
+}
+</pre>
+
+<hr>
+
+<h2>3. Splash Activity</h2>
+
+<h3>activity_main.xml</h3>
+<p>Source document: TextView and LinearLayout.</p>
+
+<h3>activity_splash.xml</h3>
+<p>Source document: TextView and LinearLayout.</p>
+
+<h3>MainActivity.java</h3>
+<pre>
+package com.example.splashapp;
+
+import androidx.appcompat.app.AppCompatActivity;
+import android.os.Bundle;
+
+public class MainActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setContentView(R.layout.activity_main);
+    }
+}
+</pre>
+
+<h3>AndroidManifest.xml</h3>
+<pre>
+&lt;application
+    android:theme="@style/Theme.SplashApp"
+    android:label="My Application"&gt;
+
+    &lt;activity android:name=".MainActivity" /&gt;
+
+    &lt;activity
+        android:name=".SplashActivity"
+        android:exported="true"&gt;
+
+        &lt;intent-filter&gt;
+            &lt;action android:name="android.intent.action.MAIN"/&gt;
+            &lt;category android:name="android.intent.category.LAUNCHER"/&gt;
+        &lt;/intent-filter&gt;
+
+    &lt;/activity&gt;
+
+&lt;/application&gt;
+</pre>
+
+<hr>
+
+<h2>4. Popup Menu</h2>
+
+<h3>activity_main.xml</h3>
+<p>Source document: LinearLayout and Button.</p>
+
+<h3>MainActivity.java</h3>
+<pre>
+package com.example.popupmenu;
+
+import androidx.appcompat.app.AppCompatActivity;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.PopupMenu;
+import android.widget.Toast;
+
+public class MainActivity extends AppCompatActivity {
+
+    Button btnPopup;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setContentView(R.layout.activity_main);
+
+        btnPopup = findViewById(R.id.btnPopup);
+
+        btnPopup.setOnClickListener(v -> {
+
+            PopupMenu popup = new PopupMenu(MainActivity.this, btnPopup);
+
+            popup.getMenu().add("Edit");
+            popup.getMenu().add("Share");
+            popup.getMenu().add("Delete");
+
+            popup.setOnMenuItemClickListener(item -> {
+                Toast.makeText(MainActivity.this,
+                        item.getTitle() + " Clicked",
+                        Toast.LENGTH_SHORT).show();
+                return true;
+            });
+
+            popup.show();
+        });
+    }
+}
+</pre>
+
+</body>
+</html>
